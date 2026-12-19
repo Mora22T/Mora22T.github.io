@@ -1,0 +1,158 @@
+/* no preflight: the original page had no CSS reset, and box sizes depend on that */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-line: var(--border);
+  --color-nav: var(--nav);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--acc);
+  --color-accent-ink: var(--accent-ink);
+  --color-rail: var(--rail);
+  --color-project: var(--project);
+  --font-body: var(--body);
+  --font-head: var(--head);
+  --font-mono: "JetBrains Mono", var(--body);
+  --font-grotesk: "Space Grotesk", sans-serif;
+  --font-code: "JetBrains Mono", monospace;
+  --font-inter: Inter, "IBM Plex Sans Arabic", sans-serif;
+}
+
+.page[data-theme="dark"] {
+  --bg: #0b0b0d; --surface: #131316; --surface2: #1b1b20; --border: #2a2a31; --nav: rgba(11, 11, 13, 0.8);
+  --text: #f2efe9; --muted: #b3afa7; --faint: #8f8b84; --acc: #d9b779; --accent-ink: #141210; --rail: #6a5b3f;
+  --live: #6fd39a; --work: #d9b779; --project: #8ec5b0; --edu: #e3a98c; --next: #b6abea;
+}
+.page[data-theme="light"] {
+  --bg: #f6f3ec; --surface: #ffffff; --surface2: #f1ece2; --border: #e3dcce; --nav: rgba(246, 243, 236, 0.84);
+  --text: #17161a; --muted: #4f4b44; --faint: #69655d; --acc: #8a6a2f; --accent-ink: #ffffff; --rail: #c9b286;
+  --live: #2e8b57; --work: #8a6a2f; --project: #2e6f5b; --edu: #9e4e2e; --next: #5a4fae;
+}
+.page { --body: Inter, "IBM Plex Sans Arabic", sans-serif; --head: "Space Grotesk", "IBM Plex Sans Arabic", sans-serif; --ls: -0.02em; }
+.page[lang="ar"] { --body: "IBM Plex Sans Arabic", Inter, sans-serif; --head: "IBM Plex Sans Arabic", "Space Grotesk", sans-serif; --ls: 0; }
+
+/* base layer so Tailwind color utilities win, like the original inline styles did */
+@layer base {
+  body { margin: 0; -webkit-tap-highlight-color: transparent }
+  html { -webkit-text-size-adjust: 100% }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+  a, button { touch-action: manipulation }
+  a { color: var(--acc); text-decoration: none }
+  a:hover { color: var(--acc) }
+}
+
+/* one easing curve; hover 150ms, entrances 400-500ms */
+.page { --ease: cubic-bezier(.22, 1, .36, 1) }
+@keyframes up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes blink { 50% { opacity: 0 } }
+@keyframes slide { to { transform: translateX(-50%) } }
+.marq { display: flex; width: max-content; animation: slide 45s linear infinite }
+.marq-wrap:hover .marq { animation-play-state: paused }
+
+.ico { transition: opacity .2s var(--ease), transform .3s var(--ease) }
+.page :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 4px }
+.page .btn:focus-visible, .page .tab:focus-visible, .page .tog:focus-visible, .page .more:focus-visible { border-radius: inherit }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal }
+::view-transition-new(root) { z-index: 2 }
+.rise { animation: up .5s var(--ease) both }
+@supports (animation-timeline: view()) {
+  .reveal { animation: up linear both; animation-timeline: view(); animation-range: entry 0% entry 30% }
+}
+.card { transition: border-color .15s var(--ease) }
+.btn { transition: background-color .15s var(--ease), border-color .15s var(--ease), opacity .15s var(--ease), transform .12s var(--ease) }
+.btn:active, .tab:active, .tog:active, .more:active { transform: scale(.97) }
+.lnk { background: linear-gradient(currentColor, currentColor) 0 100%/0 1px no-repeat; transition: background-size .2s var(--ease), color .15s var(--ease) }
+.lnk[aria-current] { background-size: 100% 1px }
+/* inline text links keep their look but get a 24px+ tap area (WCAG 2.5.8) */
+.hit { position: relative }
+.hit::after { content: ""; position: absolute; inset: -8px -4px }
+.dot { transition: background-color .15s var(--ease) }
+.caret { animation: blink 1.1s steps(1) infinite }
+.tab, .tog, .more { transition: background-color .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease) }
+
+/* hover only where a real pointer hovers, so taps on phones don't leave sticky states */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { border-color: var(--rail) !important }
+  .btn:hover { border-color: var(--rail) }
+  .btn-primary:hover { opacity: .9 }
+  .lnk:hover, .row:hover .lnk { background-size: 100% 1px }
+  .step:hover .dot { background-color: currentColor !important }
+  .tab:hover, .tog:hover, .more:hover { border-color: var(--rail) !important }
+  .lnk.text-muted:hover { color: var(--text) }
+}
+
+/* timeline details: stays mounted so the open/close transition can reverse mid-way */
+.details { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s var(--ease), opacity .2s var(--ease) }
+.details[data-open="true"] { grid-template-rows: 1fr; opacity: 1 }
+
+/* mobile menu: fades and drops 4px from the header it opens from */
+.menu { transition: opacity .18s var(--ease), transform .18s var(--ease); @starting-style { opacity: 0; transform: translateY(-4px) } }
+
+.skip { position: absolute; inset-inline-start: 12px; top: -48px; z-index: 70; padding: 8px 12px; border-radius: 8px; background: var(--acc); color: var(--accent-ink); font-weight: 600; transition: top .15s var(--ease) }
+.skip:focus { top: 12px; color: var(--accent-ink) }
+.word { grid-area: 1/1; transition: opacity .4s var(--ease), transform .4s var(--ease) }
+
+/* cursor: a brass crosshair with an inspector readout (coordinates, or where a link goes) */
+.xhair { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .15s var(--ease) }
+.cur .xhair { opacity: 1 }
+.xhair::before, .xhair::after { content: ""; position: absolute; background: var(--acc) }
+.xhair::before { left: -8px; top: -0.5px; width: 16px; height: 1px }
+.xhair::after { left: -0.5px; top: -8px; width: 1px; height: 16px }
+.xhair-tag { position: absolute; left: 12px; top: 12px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--faint); font: 11px/16px "JetBrains Mono", monospace; white-space: nowrap; font-variant-numeric: tabular-nums }
+.xhair.hot .xhair-tag { color: var(--acc); border-color: var(--rail) }
+.xhair.hot::before, .xhair.hot::after { background: var(--text) }
+@media (pointer: fine) { .cur, .cur * { cursor: none !important } }
+@media (pointer: coarse) { .xhair { display: none } }
+
+html:has([data-theme=dark]) { scrollbar-color: #4a4233 #0b0b0d; scrollbar-width: thin; background: #0b0b0d }
+html:has([data-theme=light]) { scrollbar-color: #c9b286 #f6f3ec; scrollbar-width: thin; background: #f6f3ec }
+html::-webkit-scrollbar { width: 10px; height: 10px }
+html:has([data-theme=dark])::-webkit-scrollbar-track { background: #0b0b0d }
+html:has([data-theme=light])::-webkit-scrollbar-track { background: #f6f3ec }
+html:has([data-theme=dark])::-webkit-scrollbar-thumb { background: #4a4233; border-radius: 10px; border: 2px solid #0b0b0d }
+html:has([data-theme=dark])::-webkit-scrollbar-thumb:hover { background: #d9b779 }
+html:has([data-theme=light])::-webkit-scrollbar-thumb { background: #c9b286; border-radius: 10px; border: 2px solid #f6f3ec }
+html:has([data-theme=light])::-webkit-scrollbar-thumb:hover { background: #8a6a2f }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+
+/* roadmap */
+.rail { background: var(--border) }
+.rail-fill { transform-origin: top; transform: scaleY(0); will-change: transform }
+.tl-step { outline-offset: 6px; transition: opacity .2s var(--ease) }
+.tl-step[data-dim="true"] { opacity: .32 }
+.tl-step .dot { transition: transform .2s var(--ease), background-color .15s var(--ease) }
+.tl-step.is-active .dot { transform: scale(1.3); background-color: currentColor !important }
+.tl-step[data-future] .dot, .tl-step[data-future] .card { border-style: dashed }
+@media (hover: hover) and (pointer: fine) {
+  .tl-step[data-dim="true"]:hover { opacity: .7 }
+}
+
+/* filter morph: only named while .vt-steps is on <html> (see Roadmap.tsx) */
+.vt-steps .tl-item { view-transition-name: var(--vtn) }
+::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.22, 1, .36, 1) }
+::view-transition-old(*):only-child { animation-duration: .15s }
+
+
+/* skills: chips settle in once when the section first enters the viewport */
+.chip { opacity: 0; transform: translateY(6px); transition: opacity .35s var(--ease) var(--d), transform .45s var(--ease) var(--d) }
+.skills[data-in="true"] .chip { opacity: 1; transform: none }
+
+/* Dual-screen devices (Surface Duo spanned): keep the page on one screen so the hinge never cuts through it.
+   The reading-start screen is used: left in English, right in Arabic. */
+@media (horizontal-viewport-segments: 2) {
+  .page > main, .page > footer { box-sizing: border-box; width: env(viewport-segment-width 0 0); max-width: none; margin-inline: 0 auto }
+  .page[dir="rtl"] > main, .page[dir="rtl"] > footer { width: env(viewport-segment-width 1 0) }
+  .page > header > nav { max-width: none }
+}
+
+/* 4K screens at 100% scaling: show the page at the size it has on a Full HD screen. */
+@media (min-width: 3200px) and (min-height: 1800px) {
+  .page > header, .page > main, .page > footer { zoom: 2 }
+}
